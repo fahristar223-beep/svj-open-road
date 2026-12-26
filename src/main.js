@@ -5,20 +5,31 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x91a8ba);
 scene.fog = new THREE.Fog(0x91a8ba, 65, 300);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 700);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-mount.appendChild(renderer.domElement);
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "default" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setClearColor(0x718697, 1);
+  renderer.shadowMap.enabled = false;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  mount.appendChild(renderer.domElement);
+} catch (error) {
+  const box = document.querySelector("#loadError");
+  if (box) {
+    box.style.display = "block";
+    document.querySelector("#loadErrorText").textContent = "WebGL tidak bisa dibuat: " + (error?.message || error);
+  }
+  throw error;
+}
 
 const hemi = new THREE.HemisphereLight(0xdcecff, 0x52604e, 1.25); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffe2c5, 2.1);
 sun.position.set(-35, 55, 25); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
 const material = (color, roughness=0.8, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
 
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(600,600), material(0x53634f));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600,600), new THREE.MeshBasicMaterial({color:0x52634e}));
 ground.rotation.x = -Math.PI/2; ground.position.y = -0.15; ground.receiveShadow = true; scene.add(ground);
 
 // Scenic loop road
@@ -34,7 +45,7 @@ for(let i=0;i<=segments;i++){
 for(let i=0;i<segments;i++){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
 const roadGeo=new THREE.BufferGeometry();
 roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
-const road=new THREE.Mesh(roadGeo,material(0x242a2e,0.95));road.receiveShadow=true;scene.add(road);
+const road=new THREE.Mesh(roadGeo,new THREE.MeshBasicMaterial({color:0x30363b,side:THREE.DoubleSide}));road.receiveShadow=true;scene.add(road);
 
 function tree(x,z,scale=1){
   const g=new THREE.Group();
@@ -56,7 +67,10 @@ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.48,.12,1.5),bodyMat);roof.posi
 for(const x of [-.84,.84])for(const z of [-1.55,1.55]){
   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.47,.47,.28,24),material(0x101419,.35,.25));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);car.add(wheel);
 }
-car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(car);
+car.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});scene.add(car);
+// Start the car on the loop instead of in the empty centre.
+car.position.set(0,0,75);
+car.rotation.y=Math.PI/2;
 
 const state={speed:0,heading:0,steer:0,gear:1,rpm:900};
 const held={throttle:false,brake:false,hand:false,left:false,right:false};
@@ -77,7 +91,7 @@ const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xc7e2f0,siz
 function updateWorld(){
   const daylight=Math.max(.08,Math.sin((time-5)/15*Math.PI));
   const dusk=Math.max(0,1-Math.abs(time-18)/3);
-  const sky=new THREE.Color().setHSL(.57,.25,.14+daylight*.4);
+  const sky=new THREE.Color().setHSL(.57,.25,.34+daylight*.28);
   scene.background=sky;scene.fog.color.copy(sky);hemi.intensity=.35+daylight*.95;sun.intensity=.3+daylight*2;
   sun.color.setHSL(.1+dusk*.04,.45,.72);
   rain.visible=weather==="rain";
@@ -115,7 +129,7 @@ function animate(){
   let offset=cameraMode==="close"?new THREE.Vector3(0,3.5,-7):new THREE.Vector3(0,6,-11);
   if(cameraMode==="cockpit")offset=new THREE.Vector3(0,1.55,1);
   offset.applyAxisAngle(new THREE.Vector3(0,1,0),state.heading);
-  camera.position.lerp(car.position.clone().add(offset),.08);
+  camera.position.copy(car.position.clone().add(offset));
   camera.lookAt(car.position.x,car.position.y+(cameraMode==="cockpit"?1.1:1),car.position.z);
   renderer.render(scene,camera);
 }
