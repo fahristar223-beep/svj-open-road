@@ -11,4 +11,4 @@
 window.addEventListener("error",function(e){var box=document.getElementById("loadError");if(box){box.style.display="block";document.getElementById("loadErrorText").textContent=(e.message||"Script loading error")+" — "+(e.filename||"unknown file");}});
 window.addEventListener("unhandledrejection",function(e){var box=document.getElementById("loadError");if(box){box.style.display="block";document.getElementById("loadErrorText").textContent=String(e.reason||"Module import failed");}});
 </script>
-<script type="module" src="./src/main.js"></script></body></html>
+<script type="module" src="./src/main.js?v=7"></script></body></html>
