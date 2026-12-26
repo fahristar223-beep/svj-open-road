@@ -59,20 +59,14 @@ for(const x of [-.84,.84])for(const z of [-1.55,1.55]){
 car.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(car);
 
 const state={speed:0,heading:0,steer:0,gear:1,rpm:900};
-const held={throttle:false,brake:false,hand:false};
+const held={throttle:false,brake:false,hand:false,left:false,right:false};
 const keys={};
 addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyE")state.gear=Math.min(7,state.gear+1);if(e.code==="KeyQ")state.gear=Math.max(1,state.gear-1);});
 addEventListener("keyup",e=>keys[e.code]=false);
 function hold(id,key){const el=document.getElementById(id);const down=e=>{e.preventDefault();held[key]=true;el.classList.add("active");};const up=e=>{e.preventDefault();held[key]=false;el.classList.remove("active");};el.addEventListener("pointerdown",down);["pointerup","pointercancel","pointerleave"].forEach(type=>el.addEventListener(type,up));}
-hold("throttle","throttle");hold("brake","brake");hold("hand","hand");
+hold("throttle","throttle");hold("brake","brake");hold("hand","hand");hold("left","left");hold("right","right");
 
-const wheel=document.querySelector("#steer"),knob=document.querySelector("#knob");
-let steering=false;
-function moveSteer(e){const r=wheel.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),v=THREE.MathUtils.clamp(dx,-42,42);state.steer=v/42;knob.style.transform=`translate(${v}px,0)`;}
-wheel.addEventListener("pointerdown",e=>{steering=true;wheel.setPointerCapture(e.pointerId);moveSteer(e);});
-wheel.addEventListener("pointermove",e=>{if(steering)moveSteer(e);});
-function endSteer(){steering=false;state.steer=0;knob.style.transform="translate(0,0)";}
-wheel.addEventListener("pointerup",endSteer);wheel.addEventListener("pointercancel",endSteer);
+
 
 let time=17,weather="clear",cameraMode="chase",started=false;
 const rainCount=650,rainPositions=new Float32Array(rainCount*3);
@@ -93,7 +87,7 @@ document.querySelector("#weather").onchange=e=>{weather=e.target.value;updateWor
 document.querySelector("#camera").onchange=e=>cameraMode=e.target.value;
 document.querySelector("#reset").onclick=()=>{car.position.set(0,0,0);car.rotation.y=0;state.speed=0;state.heading=0;};
 
-document.querySelector("#startBtn").onclick=()=>{started=true;document.querySelector("#start").style.display="none";};
+document.querySelector("#setupToggle").onclick=()=>document.querySelector("#settingsPanel").classList.toggle("open");document.querySelector("#closeSettings").onclick=()=>document.querySelector("#settingsPanel").classList.remove("open");\ndocument.querySelector("#startBtn").onclick=()=>{started=true;document.querySelector("#start").style.display="none";};
 const speedEl=document.querySelector("#speed"),rpmEl=document.querySelector("#rpm"),gearEl=document.querySelector("#gear");
 const clock=new THREE.Clock();
 function animate(){
