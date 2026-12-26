@@ -1,15 +1,24 @@
-# SVJ Open Road — Alpha 0.1
+# HORIZON: OPEN ROADS — Alpha 1
 
-Prototype game browser 3D menggunakan Three.js.
+Browser-based open-world driving game prototype built with Babylon.js.
 
-## Cara menjalankan
-Upload seluruh isi ZIP ini ke repository GitHub `svj-open-road`, lalu aktifkan GitHub Pages:
-Settings → Pages → Deploy from a branch → `main` → `/ (root)` → Save.
+## Project direction
+- Original open-road driving experience inspired by open-world racing games.
+- Free-to-use assets only (CC0 / permissive licenses), with license notes recorded in this README.
+- Desktop keyboard and mobile touch controls.
+- Focus on a polished playable driving area before expanding the world.
 
-## Kontrol
-- HP: kemudi virtual, gas, rem, handbrake.
-- Keyboard: W/↑ gas, S/↓ rem, A/D atau ←/→ kemudi, E/Q ganti gear.
-- HUD: waktu, cuaca, kamera, reset posisi.
+## Current technology
+- Babylon.js for 3D rendering.
+- HTML/CSS for the browser interface.
+- JavaScript for gameplay and vehicle controls.
 
-## Catatan
-Ini prototype awal. Mobil masih model prosedural placeholder, bukan model Lamborghini Aventador SVJ 1:1. Handling masih arcade, belum simulasi kendaraan realistis. Belum ada rekaman suara V12/Gintani berlisensi. Tahap berikutnya adalah mengganti model, menambah fisika kendaraan, audio, cockpit, dan optimasi.
+## Controls
+- Mobile: left/right steering, throttle, brake, handbrake.
+- Keyboard: W/Up throttle, S/Down brake, A/D or Left/Right steering, E/Q gear.
+
+## Asset policy
+Only use assets with verified free licenses (prefer CC0). Keep attribution and license information here whenever an asset requires it. Do not use paid assets or copyrighted Forza/Lamborghini game assets.
+
+## Development notes
+Alpha 1 is an early renderer migration and visual prototype. Vehicle geometry, world detail, physics, audio, and mobile performance are still being developed.
