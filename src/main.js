@@ -1,64 +1,46 @@
 import * as BABYLON from "https://esm.sh/@babylonjs/core@7.54.3";
+import "https://esm.sh/@babylonjs/loaders@7.54.3/glTF";
 
 const mount=document.querySelector("#game");
-const engine=new BABYLON.Engine(document.createElement("canvas"),true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
-mount.appendChild(engine.getRenderingCanvas());
-const canvas=engine.getRenderingCanvas();
-engine.setHardwareScalingLevel(Math.max(1,window.devicePixelRatio>1.5?1.25:1));
-const scene=new BABYLON.Scene(engine);
-scene.clearColor=new BABYLON.Color4(.48,.60,.68,1);
-scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0025;scene.fogColor=new BABYLON.Color3(.48,.60,.68);
-const camera=new BABYLON.FreeCamera("camera",new BABYLON.Vector3(0,6,-11),scene);
-camera.fov=.95;camera.minZ=.1;camera.maxZ=700;camera.setTarget(BABYLON.Vector3.Zero());camera.attachControl(canvas,false);
-const hemi=new BABYLON.HemisphericLight("sky",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.1;
-const sun=new BABYLON.DirectionalLight("sun",new BABYLON.Vector3(-.5,-1,.4),scene);sun.position=new BABYLON.Vector3(-35,55,-25);sun.intensity=1.8;
-const mat=(name,color,rough=.8,metal=0)=>{const m=new BABYLON.PBRMaterial(name,scene);m.albedoColor=BABYLON.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;return m;};
-const grass=mat("grass","#52634e"), asphalt=mat("asphalt","#30363b"), white=mat("lane","#d9d9d2"), bark=mat("bark","#594532"), leaf=mat("leaf","#294b3d");
-const ground=BABYLON.MeshBuilder.CreateGround("ground",{width:600,height:600},scene);ground.position.y=-.16;ground.material=grass;
-const roadPaths=[],edgePaths=[];
-for(let i=0;i<=220;i++){const a=i/220*Math.PI*2;roadPaths.push(new BABYLON.Vector3(Math.sin(a)*75,.02,Math.cos(a)*75));}
-const road=BABYLON.MeshBuilder.CreateTube("road",{path:[...roadPaths,roadPaths[0]],radius:7.1,tessellation:8,cap:BABYLON.Mesh.CAP_ALL},scene);road.material=asphalt;
-// Build a wide closed ribbon road from paired inner/outer edge paths.
-road.dispose();
-const left=[],right=[];
-for(let i=0;i<=220;i++){const a=i/220*Math.PI*2;left.push(new BABYLON.Vector3(Math.sin(a)*68,0,Math.cos(a)*68));right.push(new BABYLON.Vector3(Math.sin(a)*82,0,Math.cos(a)*82));}
-const track=BABYLON.MeshBuilder.CreateRibbon("track",{pathArray:[left,right],closePath:true,closeArray:false,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);track.material=asphalt;
-for(let i=0;i<110;i++){const a=i/110*Math.PI*2;for(const sign of [-1,1]){const x=Math.sin(a)*(75+sign*(13+Math.random()*22)),z=Math.cos(a)*(75+sign*(13+Math.random()*22)),s=.65+Math.random()*.7;const trunk=BABYLON.MeshBuilder.CreateCylinder("trunk",{height:1.8*s,diameterTop:.26*s,diameterBottom:.4*s,tessellation:7},scene);trunk.position.set(x,.9*s,z);trunk.material=bark;const crown=BABYLON.MeshBuilder.CreateCylinder("crown",{height:3*s,diameterTop:0,diameterBottom:2.2*s,tessellation:7},scene);crown.position.set(x,2.7*s,z);crown.material=leaf;}}
-const car=new BABYLON.TransformNode("SVJ concept",scene);
-const paint=mat("metallic silver","#b9c5ca",.22,.78),glass=mat("tinted glass","#172b36",.16,.25),rubber=mat("rubber","#101419",.9,.05),rim=mat("alloy","#9ba8ad",.25,.85),lamp=mat("LED","#e5f4ff",.18,.2);
-function box(name,w,h,d,x,y,z,m){const o=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.parent=car;o.position.set(x,y,z);o.material=m;return o;}
-function customBody(){
- const positions=[-1.02,.48,-2.15, 1.02,.48,-2.15, -1.08,.48,2.05, 1.08,.48,2.05, -.88,1.02,-1.25, .88,1.02,-1.25, -.78,.94,1.35, .78,.94,1.35, -1.02,.48,-2.15, -1.08,.48,2.05, -.88,1.02,-1.25, -.78,.94,1.35, 1.02,.48,-2.15, .78,.94,1.35, .88,1.02,-1.25, 1.08,.48,2.05, -1.02,.48,-2.15, .88,1.02,-1.25, 1.02,.48,-2.15, -1.08,.48,2.05, .78,.94,1.35, -.78,.94,1.35, 1.08,.48,2.05];
- const indices=[0,4,5,0,5,1,2,3,6,3,7,6,0,2,4,2,6,4,1,5,3,3,5,7,4,6,7,4,7,5,0,1,2,1,3,2];
- const normals=[];const vd=new BABYLON.VertexData();vd.positions=positions;vd.indices=indices;BABYLON.VertexData.ComputeNormals(positions,indices,normals);vd.normals=normals;const mesh=new BABYLON.Mesh("sculpted low-poly body",scene);vd.applyToMesh(mesh);mesh.parent=car;mesh.material=paint;
-}
-customBody();
-const cabin=box("canopy",1.48,.56,1.62,0,1.12,-.02,glass);cabin.rotation.x=-.06;
-box("roof",1.12,.08,1.05,0,1.43,-.08,paint);
-box("front splitter",2.12,.09,.42,0,.43,2.13,rubber);
-box("rear diffuser",1.9,.16,.35,0,.42,-2.2,rubber);
-box("rear wing",1.85,.09,.42,0,1.22,-2.05,paint);
-for(const x of [-.72,.72]){box("headlight",.42,.09,.13,x,.75,2.12,lamp);box("tail light",.52,.08,.12,x,.77,-2.13,mat("red lamp","#a51e25",.25,.2));}
-const wheels=[];
-for(const x of [-1,1])for(const z of [-1.42,1.42]){const wheel=new BABYLON.TransformNode("wheel assembly",scene);wheel.parent=car;wheel.position.set(x,.48,z);const tire=BABYLON.MeshBuilder.CreateCylinder("tire",{height:.28,diameter:.91,tessellation:32},scene);tire.parent=wheel;tire.rotation.z=Math.PI/2;tire.material=rubber;const alloy=BABYLON.MeshBuilder.CreateCylinder("rim",{height:.30,diameter:.55,tessellation:12},scene);alloy.parent=wheel;alloy.rotation.z=Math.PI/2;alloy.material=rim;wheels.push(wheel);}
-car.position.set(0,0,75);car.rotation.y=Math.PI/2;
-const state={speed:0,heading:Math.PI/2,gear:1,rpm:900};
-const held={throttle:false,brake:false,hand:false,left:false,right:false},keys={};
-addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyE")state.gear=Math.min(7,state.gear+1);if(e.code==="KeyQ")state.gear=Math.max(1,state.gear-1);});
-addEventListener("keyup",e=>keys[e.code]=false);
+const canvas=document.createElement("canvas");canvas.style.cssText="width:100%;height:100%;display:block;touch-action:none";mount.appendChild(canvas);
+const engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
+engine.setHardwareScalingLevel(Math.min(1.35,Math.max(1,devicePixelRatio/1.5)));
+const scene=new BABYLON.Scene(engine);scene.clearColor=new BABYLON.Color4(.52,.68,.78,1);
+scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0015;scene.fogColor=new BABYLON.Color3(.52,.68,.78);
+scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.toneMappingType=BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=1.12;scene.imageProcessingConfiguration.contrast=1.12;
+const camera=new BABYLON.FreeCamera("chase-camera",new BABYLON.Vector3(0,5,-12),scene);camera.fov=.86;camera.minZ=.1;camera.maxZ=1400;camera.inputs.clear();
+const hemi=new BABYLON.HemisphericLight("sky-fill",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=.9;hemi.groundColor=new BABYLON.Color3(.25,.29,.22);
+const sun=new BABYLON.DirectionalLight("afternoon-sun",new BABYLON.Vector3(-.45,-1,.35),scene);sun.position=new BABYLON.Vector3(-90,140,-80);sun.intensity=2;
+const shadow=new BABYLON.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=12;shadow.bias=.0005;
+const pbr=(n,c,r=.8,m=0)=>{const a=new BABYLON.PBRMaterial(n,scene);a.albedoColor=BABYLON.Color3.FromHexString(c);a.roughness=r;a.metallic=m;return a;};
+const grass=pbr("meadow grass","#58764d",1),roadMat=pbr("warm asphalt","#30383a",.96),edgeMat=pbr("road shoulder","#898b79",1),lineMat=pbr("road paint","#eee9d7",.7),bark=pbr("tree bark","#594331",1),leafA=pbr("deep foliage","#31583c",.95),leafB=pbr("sunlit foliage","#52764a",.95),railMat=pbr("reflector metal","#a8b4b6",.34,.72);
+const ground=BABYLON.MeshBuilder.CreateGround("rolling countryside",{width:1200,height:1200,subdivisions:120},scene);
+const gp=ground.getVerticesData(BABYLON.VertexBuffer.PositionKind),gi=ground.getIndices(),gn=[];
+for(let i=0;i<gp.length;i+=3){const x=gp[i],z=gp[i+2];gp[i+1]=Math.sin(x*.008+z*.003)*5+Math.sin(z*.017)*2.3+Math.cos(x*.014-z*.008)*1.6;}
+BABYLON.VertexData.ComputeNormals(gp,gi,gn);ground.updateVerticesData(BABYLON.VertexBuffer.PositionKind,gp);ground.setVerticesData(BABYLON.VertexBuffer.NormalKind,gn);ground.material=grass;ground.isPickable=false;
+function roadX(z){return 18*Math.sin(z*.009)+7*Math.sin(z*.024);}
+const path=[];for(let z=-430;z<=520;z+=4)path.push(new BABYLON.Vector3(roadX(z),.18,z));
+function makeStrip(name,offsetA,offsetB,material){const a=[],b=[];for(let i=0;i<path.length;i++){const p=path[i],t=path[Math.min(path.length-1,i+1)].subtract(path[Math.max(0,i-1)]).normalize(),s=new BABYLON.Vector3(t.z,0,-t.x).normalize();a.push(p.add(s.scale(offsetA)));b.push(p.add(s.scale(offsetB)));}const m=BABYLON.MeshBuilder.CreateRibbon(name,{pathArray:[a,b],sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);m.material=material;m.isPickable=false;return m;}
+makeStrip("wide winding road",-6.8,6.8,roadMat);makeStrip("left shoulder",-7.35,-6.8,edgeMat);makeStrip("right shoulder",6.8,7.35,edgeMat);
+for(let z=-420;z<510;z+=17){const dash=BABYLON.MeshBuilder.CreateBox("centre dash",{width:.16,height:.025,depth:7},scene);dash.position.set(roadX(z),.205,z);dash.material=lineMat;dash.isPickable=false;}
+function tree(x,z,s=1){const trunk=BABYLON.MeshBuilder.CreateCylinder("tree trunk",{height:3.3*s,diameterTop:.22*s,diameterBottom:.48*s,tessellation:8},scene);trunk.position.set(x,1.65*s,z);trunk.material=bark;const crown=BABYLON.MeshBuilder.CreateSphere("tree crown",{diameter:3.6*s,segments:8},scene);crown.scaling.y=1.18;crown.position.set(x,4.1*s,z);crown.material=Math.random()>.5?leafA:leafB;trunk.isPickable=false;crown.isPickable=false;}
+for(let z=-420;z<500;z+=13){for(const side of [-1,1])if(Math.random()<.78)tree(roadX(z)+side*(15+Math.random()*45),z+(Math.random()-.5)*10,.65+Math.random()*.9);}
+for(let i=0;i<22;i++){const hill=BABYLON.MeshBuilder.CreateSphere("distant hill",{diameter:1,segments:12},scene);hill.scaling.set(45+Math.random()*50,22+Math.random()*38,70+Math.random()*45);hill.position.set((i%2?1:-1)*(150+Math.random()*230),10,-420+i*42);hill.material=grass;hill.isPickable=false;}
+const carRoot=new BABYLON.TransformNode("player vehicle",scene);let carLoaded=false,carAnimations=[];
+async function loadCar(){try{const result=await BABYLON.SceneLoader.ImportMeshAsync("","https://cdn.3dassets.dev/assets/32494/v1/","model.glb",scene);result.meshes.forEach(m=>{if(!m.parent)m.parent=carRoot;});carAnimations=result.animationGroups||[];const meshes=result.meshes.filter(m=>m.getTotalVertices&&m.getTotalVertices()>0);let minY=Infinity,maxY=-Infinity;meshes.forEach(m=>{m.computeWorldMatrix(true);const b=m.getBoundingInfo().boundingBox;minY=Math.min(minY,b.minimumWorld.y);maxY=Math.max(maxY,b.maximumWorld.y);});const height=maxY-minY;if(height>0){const scale=1.5/height;carRoot.scaling.setAll(scale);carRoot.position.y=-minY*scale+.04;}carRoot.getChildMeshes().forEach(m=>{m.receiveShadows=true;shadow.addShadowCaster(m);});carLoaded=true;const roll=carAnimations.find(a=>/wheel.?roll|drive/i.test(a.name));if(roll)roll.start(true);document.querySelector("#vehicleStatus").textContent="FREE CAR MODEL LOADED";}catch(e){console.error("Free car asset failed",e);document.querySelector("#vehicleStatus").textContent="3D CAR FALLBACK";makeFallbackCar();}}
+function makeFallbackCar(){const paint=pbr("fallback pearl","#b8c6ca",.22,.7),glass=pbr("dark glazing","#172b36",.16,.25),rubber=pbr("rubber","#111416",.92),rim=pbr("alloy","#aab5b9",.22,.85);const body=BABYLON.MeshBuilder.CreateBox("car body",{width:1.9,height:.58,depth:4.2},scene);body.parent=carRoot;body.position.y=.66;body.material=paint;const hood=BABYLON.MeshBuilder.CreateBox("hood",{width:1.78,height:.2,depth:1.2},scene);hood.parent=carRoot;hood.position.set(0,.93,1.25);hood.material=paint;const cabin=BABYLON.MeshBuilder.CreateBox("glass cabin",{width:1.48,height:.62,depth:1.7},scene);cabin.parent=carRoot;cabin.position.set(0,1.15,-.12);cabin.material=glass;for(const x of [-1,1])for(const z of [-1.35,1.35]){const w=BABYLON.MeshBuilder.CreateCylinder("wheel",{diameter:.82,height:.28,tessellation:28},scene);w.parent=carRoot;w.rotation.z=Math.PI/2;w.position.set(x,.45,z);w.material=rubber;const r=BABYLON.MeshBuilder.CreateCylinder("alloy",{diameter:.48,height:.3,tessellation:12},scene);r.parent=w;r.rotation.z=Math.PI/2;r.material=rim;}}
+carRoot.position.set(0,0,0);
+const state={speed:0,heading:0,gear:1,rpm:900},held={throttle:false,brake:false,hand:false,left:false,right:false},keys={};
+addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyE")state.gear=Math.min(7,state.gear+1);if(e.code==="KeyQ")state.gear=Math.max(1,state.gear-1);});addEventListener("keyup",e=>keys[e.code]=false);
 function hold(id,key){const el=document.getElementById(id);if(!el)return;const down=e=>{e.preventDefault();held[key]=true;el.classList.add("active");},up=e=>{e.preventDefault();held[key]=false;el.classList.remove("active");};el.addEventListener("pointerdown",down);["pointerup","pointercancel","pointerleave"].forEach(t=>el.addEventListener(t,up));}
 hold("throttle","throttle");hold("brake","brake");hold("hand","hand");hold("left","left");hold("right","right");
 let time=17,weather="clear",cameraMode="chase",started=false;
-document.querySelector("#time").oninput=e=>{time=+e.target.value;updateWorld();};
-document.querySelector("#weather").onchange=e=>{weather=e.target.value;updateWorld();};
-document.querySelector("#camera").onchange=e=>cameraMode=e.target.value;
-document.querySelector("#reset").onclick=()=>{car.position.set(0,0,75);state.heading=Math.PI/2;car.rotation.y=state.heading;state.speed=0;};
-document.querySelector("#setupToggle").onclick=()=>document.querySelector("#settingsPanel").classList.toggle("open");
-document.querySelector("#closeSettings").onclick=()=>document.querySelector("#settingsPanel").classList.remove("open");
-document.querySelector("#startBtn").onclick=()=>{started=true;document.querySelector("#start").style.display="none";};
 const speedEl=document.querySelector("#speed"),rpmEl=document.querySelector("#rpm"),gearEl=document.querySelector("#gear");
-function updateWorld(){const day=Math.max(.08,Math.sin((time-5)/15*Math.PI)),dusk=Math.max(0,1-Math.abs(time-18)/3);hemi.intensity=.35+day;sun.intensity=.4+day*1.8;sun.diffuse=new BABYLON.Color3(1,.82-dusk*.12,.68-dusk*.2);const sky=new BABYLON.Color3(.25+day*.28,.32+day*.3,.38+day*.32);scene.clearColor=new BABYLON.Color4(sky.r,sky.g,sky.b,1);scene.fogColor=sky;scene.fogDensity=weather==="rain"?.008:.0025;}
-updateWorld();
-engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);if(started){const throttle=held.throttle||keys.KeyW||keys.ArrowUp?1:0,brake=held.brake||keys.KeyS||keys.ArrowDown?1:0,steer=(held.right?1:0)-(held.left?1:0)||((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);state.speed=BABYLON.Scalar.Clamp(state.speed+throttle*(10/(1+(state.gear-1)*.13))*dt-brake*23*dt-(.7+(held.hand?8:0))*dt,0,78);state.heading-=steer*state.speed*.012*dt*(held.hand?1.4:1);car.position.x+=Math.sin(state.heading)*state.speed*dt;car.position.z+=Math.cos(state.heading)*state.speed*dt;car.rotation.y=state.heading;wheels.forEach(w=>w.rotation.x+=state.speed*dt*1.7);state.rpm=900+throttle*Math.min(6500,state.speed*85+900);speedEl.textContent=String(Math.round(state.speed*3.6)).padStart(3,"0");rpmEl.textContent=Math.round(state.rpm).toLocaleString();gearEl.textContent=state.gear;}
-let off=cameraMode==="close"?new BABYLON.Vector3(0,3.5,-7):new BABYLON.Vector3(0,6,-11);if(cameraMode==="cockpit")off=new BABYLON.Vector3(0,1.55,1);const c=Math.cos(state.heading),s=Math.sin(state.heading);const rotated=new BABYLON.Vector3(off.x*c+off.z*s,off.y,-off.x*s+off.z*c);camera.position.copyFrom(car.position.add(rotated));camera.setTarget(car.position.add(new BABYLON.Vector3(0,cameraMode==="cockpit"?1.1:1,0)));scene.render();});
+function updateWorld(){const day=Math.max(.12,Math.sin((time-5)/15*Math.PI)),dusk=Math.max(0,1-Math.abs(time-18)/3);hemi.intensity=.45+day*.8;sun.intensity=.55+day*1.8;sun.diffuse=new BABYLON.Color3(1,.78+dusk*.1,.6+dusk*.08);const sky=new BABYLON.Color3(.34+day*.28,.43+day*.32,.52+day*.34);scene.clearColor=new BABYLON.Color4(sky.r,sky.g,sky.b,1);scene.fogColor=sky;scene.fogDensity=weather==="rain"?.0038:.0015;}
+document.querySelector("#time").oninput=e=>{time=+e.target.value;updateWorld();};document.querySelector("#weather").onchange=e=>{weather=e.target.value;updateWorld();};document.querySelector("#camera").onchange=e=>cameraMode=e.target.value;
+document.querySelector("#reset").onclick=()=>{carRoot.position.set(0,0,0);state.heading=0;carRoot.rotation.y=0;state.speed=0;};
+document.querySelector("#setupToggle").onclick=()=>document.querySelector("#settingsPanel").classList.toggle("open");document.querySelector("#closeSettings").onclick=()=>document.querySelector("#settingsPanel").classList.remove("open");
+document.querySelector("#startBtn").onclick=()=>{started=true;document.querySelector("#start").style.display="none";};
+document.querySelector("#vehicleStatus").textContent="LOADING FREE CAR MODEL…";loadCar();updateWorld();
+engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);if(started){const throttle=held.throttle||keys.KeyW||keys.ArrowUp?1:0,brake=held.brake||keys.KeyS||keys.ArrowDown?1:0,steer=(held.right?1:0)-(held.left?1:0)||((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);state.speed=BABYLON.Scalar.Clamp(state.speed+throttle*(12/(1+(state.gear-1)*.12))*dt-brake*25*dt-(.65+(held.hand?9:0))*dt,0,82);state.heading-=steer*state.speed*.010*dt*(held.hand?1.35:1);carRoot.position.x+=Math.sin(state.heading)*state.speed*dt;carRoot.position.z+=Math.cos(state.heading)*state.speed*dt;carRoot.rotation.y=state.heading;state.rpm=900+throttle*Math.min(6500,state.speed*83+900);speedEl.textContent=String(Math.round(state.speed*3.6)).padStart(3,"0");rpmEl.textContent=Math.round(state.rpm).toLocaleString();gearEl.textContent=state.gear;}const follow=cameraMode==="close"?new BABYLON.Vector3(0,3.1,-7):cameraMode==="cockpit"?new BABYLON.Vector3(0,1.5,1.2):new BABYLON.Vector3(0,5.2,-10.5),c=Math.cos(state.heading),s=Math.sin(state.heading),off=new BABYLON.Vector3(follow.x*c+follow.z*s,follow.y,-follow.x*s+follow.z*c),desired=carRoot.position.add(off);camera.position=BABYLON.Vector3.Lerp(camera.position,desired,1-Math.pow(.001,dt));camera.setTarget(carRoot.position.add(new BABYLON.Vector3(0,cameraMode==="cockpit"?1.15:1,0)));scene.render();});
 addEventListener("resize",()=>engine.resize());
