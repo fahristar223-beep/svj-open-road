@@ -1,137 +1,64 @@
-import * as THREE from "three";
+import * as BABYLON from "https://esm.sh/@babylonjs/core@7.54.3";
 
-const mount = document.querySelector("#game");
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x91a8ba);
-scene.fog = new THREE.Fog(0x91a8ba, 65, 300);
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 700);
-let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "default" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.25));
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setClearColor(0x718697, 1);
-  renderer.shadowMap.enabled = false;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  mount.appendChild(renderer.domElement);
-} catch (error) {
-  const box = document.querySelector("#loadError");
-  if (box) {
-    box.style.display = "block";
-    document.querySelector("#loadErrorText").textContent = "WebGL tidak bisa dibuat: " + (error?.message || error);
-  }
-  throw error;
+const mount=document.querySelector("#game");
+const engine=new BABYLON.Engine(document.createElement("canvas"),true,{preserveDrawingBuffer:false,stencil:true,antialias:true});
+mount.appendChild(engine.getRenderingCanvas());
+const canvas=engine.getRenderingCanvas();
+engine.setHardwareScalingLevel(Math.max(1,window.devicePixelRatio>1.5?1.25:1));
+const scene=new BABYLON.Scene(engine);
+scene.clearColor=new BABYLON.Color4(.48,.60,.68,1);
+scene.fogMode=BABYLON.Scene.FOGMODE_EXP2;scene.fogDensity=.0025;scene.fogColor=new BABYLON.Color3(.48,.60,.68);
+const camera=new BABYLON.FreeCamera("camera",new BABYLON.Vector3(0,6,-11),scene);
+camera.fov=.95;camera.minZ=.1;camera.maxZ=700;camera.setTarget(BABYLON.Vector3.Zero());camera.attachControl(canvas,false);
+const hemi=new BABYLON.HemisphericLight("sky",new BABYLON.Vector3(0,1,0),scene);hemi.intensity=1.1;
+const sun=new BABYLON.DirectionalLight("sun",new BABYLON.Vector3(-.5,-1,.4),scene);sun.position=new BABYLON.Vector3(-35,55,-25);sun.intensity=1.8;
+const mat=(name,color,rough=.8,metal=0)=>{const m=new BABYLON.PBRMaterial(name,scene);m.albedoColor=BABYLON.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;return m;};
+const grass=mat("grass","#52634e"), asphalt=mat("asphalt","#30363b"), white=mat("lane","#d9d9d2"), bark=mat("bark","#594532"), leaf=mat("leaf","#294b3d");
+const ground=BABYLON.MeshBuilder.CreateGround("ground",{width:600,height:600},scene);ground.position.y=-.16;ground.material=grass;
+const roadPaths=[],edgePaths=[];
+for(let i=0;i<=220;i++){const a=i/220*Math.PI*2;roadPaths.push(new BABYLON.Vector3(Math.sin(a)*75,.02,Math.cos(a)*75));}
+const road=BABYLON.MeshBuilder.CreateTube("road",{path:[...roadPaths,roadPaths[0]],radius:7.1,tessellation:8,cap:BABYLON.Mesh.CAP_ALL},scene);road.material=asphalt;
+// Build a wide closed ribbon road from paired inner/outer edge paths.
+road.dispose();
+const left=[],right=[];
+for(let i=0;i<=220;i++){const a=i/220*Math.PI*2;left.push(new BABYLON.Vector3(Math.sin(a)*68,0,Math.cos(a)*68));right.push(new BABYLON.Vector3(Math.sin(a)*82,0,Math.cos(a)*82));}
+const track=BABYLON.MeshBuilder.CreateRibbon("track",{pathArray:[left,right],closePath:true,closeArray:false,sideOrientation:BABYLON.Mesh.DOUBLESIDE},scene);track.material=asphalt;
+for(let i=0;i<110;i++){const a=i/110*Math.PI*2;for(const sign of [-1,1]){const x=Math.sin(a)*(75+sign*(13+Math.random()*22)),z=Math.cos(a)*(75+sign*(13+Math.random()*22)),s=.65+Math.random()*.7;const trunk=BABYLON.MeshBuilder.CreateCylinder("trunk",{height:1.8*s,diameterTop:.26*s,diameterBottom:.4*s,tessellation:7},scene);trunk.position.set(x,.9*s,z);trunk.material=bark;const crown=BABYLON.MeshBuilder.CreateCylinder("crown",{height:3*s,diameterTop:0,diameterBottom:2.2*s,tessellation:7},scene);crown.position.set(x,2.7*s,z);crown.material=leaf;}}
+const car=new BABYLON.TransformNode("SVJ concept",scene);
+const paint=mat("metallic silver","#b9c5ca",.22,.78),glass=mat("tinted glass","#172b36",.16,.25),rubber=mat("rubber","#101419",.9,.05),rim=mat("alloy","#9ba8ad",.25,.85),lamp=mat("LED","#e5f4ff",.18,.2);
+function box(name,w,h,d,x,y,z,m){const o=BABYLON.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},scene);o.parent=car;o.position.set(x,y,z);o.material=m;return o;}
+function customBody(){
+ const positions=[-1.02,.48,-2.15, 1.02,.48,-2.15, -1.08,.48,2.05, 1.08,.48,2.05, -.88,1.02,-1.25, .88,1.02,-1.25, -.78,.94,1.35, .78,.94,1.35, -1.02,.48,-2.15, -1.08,.48,2.05, -.88,1.02,-1.25, -.78,.94,1.35, 1.02,.48,-2.15, .78,.94,1.35, .88,1.02,-1.25, 1.08,.48,2.05, -1.02,.48,-2.15, .88,1.02,-1.25, 1.02,.48,-2.15, -1.08,.48,2.05, .78,.94,1.35, -.78,.94,1.35, 1.08,.48,2.05];
+ const indices=[0,4,5,0,5,1,2,3,6,3,7,6,0,2,4,2,6,4,1,5,3,3,5,7,4,6,7,4,7,5,0,1,2,1,3,2];
+ const normals=[];const vd=new BABYLON.VertexData();vd.positions=positions;vd.indices=indices;BABYLON.VertexData.ComputeNormals(positions,indices,normals);vd.normals=normals;const mesh=new BABYLON.Mesh("sculpted low-poly body",scene);vd.applyToMesh(mesh);mesh.parent=car;mesh.material=paint;
 }
-
-const hemi = new THREE.HemisphereLight(0xdcecff, 0x52604e, 1.25); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xffe2c5, 2.1);
-sun.position.set(-35, 55, 25); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun);
-const material = (color, roughness=0.8, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
-
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(600,600), new THREE.MeshBasicMaterial({color:0x52634e}));
-ground.rotation.x = -Math.PI/2; ground.position.y = -0.15; ground.receiveShadow = true; scene.add(ground);
-
-// Scenic loop road
-const points = [];
-for (let i=0;i<=220;i++){const a=i/220*Math.PI*2;points.push(new THREE.Vector3(Math.sin(a)*75,0,Math.cos(a)*75));}
-const curve = new THREE.CatmullRomCurve3(points,true,"catmullrom",0.18);
-const positions=[], indices=[];
-const segments=440;
-for(let i=0;i<=segments;i++){
-  const p=curve.getPointAt(i/segments),t=curve.getTangentAt(i/segments),s=new THREE.Vector3(-t.z,0,t.x).normalize();
-  for(const w of [-7,7]) positions.push(p.x+s.x*w,0.02,p.z+s.z*w);
-}
-for(let i=0;i<segments;i++){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
-const roadGeo=new THREE.BufferGeometry();
-roadGeo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();
-const road=new THREE.Mesh(roadGeo,new THREE.MeshBasicMaterial({color:0x30363b,side:THREE.DoubleSide}));road.receiveShadow=true;scene.add(road);
-
-function tree(x,z,scale=1){
-  const g=new THREE.Group();
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.2*scale,1.8*scale,7),material(0x594532));trunk.position.y=.9*scale;g.add(trunk);
-  const crown=new THREE.Mesh(new THREE.ConeGeometry(1.1*scale,3*scale,7),material(0x294b3d));crown.position.y=2.7*scale;g.add(crown);
-  g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh)o.castShadow=true;});scene.add(g);
-}
-for(let i=0;i<110;i++){
-  const p=curve.getPointAt(i/110),t=curve.getTangentAt(i/110),side=new THREE.Vector3(-t.z,0,t.x);
-  for(const sign of [-1,1]){const q=p.clone().addScaledVector(side,sign*(12+Math.random()*24));tree(q.x,q.z,.65+Math.random()*.7);}
-}
-
-// Procedural supercar placeholder — not a licensed or exact SVJ model.
-const car=new THREE.Group();
-const bodyMat=new THREE.MeshPhysicalMaterial({color:0xb9c5ca,metalness:.78,roughness:.24,clearcoat:1});
-const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.48,4.55),bodyMat);body.position.y=.76;car.add(body);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.55,.62,1.7),new THREE.MeshPhysicalMaterial({color:0x172b36,metalness:.25,roughness:.18,transparent:true,opacity:.85}));cabin.position.set(0,1.23,.1);car.add(cabin);
-const roof=new THREE.Mesh(new THREE.BoxGeometry(1.48,.12,1.5),bodyMat);roof.position.set(0,1.56,.1);car.add(roof);
-for(const x of [-.84,.84])for(const z of [-1.55,1.55]){
-  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.47,.47,.28,24),material(0x101419,.35,.25));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);car.add(wheel);
-}
-car.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});scene.add(car);
-// Start the car on the loop instead of in the empty centre.
-car.position.set(0,0,75);
-car.rotation.y=Math.PI/2;
-
-const state={speed:0,heading:0,steer:0,gear:1,rpm:900};
-const held={throttle:false,brake:false,hand:false,left:false,right:false};
-const keys={};
+customBody();
+const cabin=box("canopy",1.48,.56,1.62,0,1.12,-.02,glass);cabin.rotation.x=-.06;
+box("roof",1.12,.08,1.05,0,1.43,-.08,paint);
+box("front splitter",2.12,.09,.42,0,.43,2.13,rubber);
+box("rear diffuser",1.9,.16,.35,0,.42,-2.2,rubber);
+box("rear wing",1.85,.09,.42,0,1.22,-2.05,paint);
+for(const x of [-.72,.72]){box("headlight",.42,.09,.13,x,.75,2.12,lamp);box("tail light",.52,.08,.12,x,.77,-2.13,mat("red lamp","#a51e25",.25,.2));}
+const wheels=[];
+for(const x of [-1,1])for(const z of [-1.42,1.42]){const wheel=new BABYLON.TransformNode("wheel assembly",scene);wheel.parent=car;wheel.position.set(x,.48,z);const tire=BABYLON.MeshBuilder.CreateCylinder("tire",{height:.28,diameter:.91,tessellation:32},scene);tire.parent=wheel;tire.rotation.z=Math.PI/2;tire.material=rubber;const alloy=BABYLON.MeshBuilder.CreateCylinder("rim",{height:.30,diameter:.55,tessellation:12},scene);alloy.parent=wheel;alloy.rotation.z=Math.PI/2;alloy.material=rim;wheels.push(wheel);}
+car.position.set(0,0,75);car.rotation.y=Math.PI/2;
+const state={speed:0,heading:Math.PI/2,gear:1,rpm:900};
+const held={throttle:false,brake:false,hand:false,left:false,right:false},keys={};
 addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyE")state.gear=Math.min(7,state.gear+1);if(e.code==="KeyQ")state.gear=Math.max(1,state.gear-1);});
 addEventListener("keyup",e=>keys[e.code]=false);
-function hold(id,key){const el=document.getElementById(id);if(!el){console.error("Missing control element:",id);return;}const down=e=>{e.preventDefault();held[key]=true;el.classList.add("active");};const up=e=>{e.preventDefault();held[key]=false;el.classList.remove("active");};el.addEventListener("pointerdown",down);["pointerup","pointercancel","pointerleave"].forEach(type=>el.addEventListener(type,up));}
+function hold(id,key){const el=document.getElementById(id);if(!el)return;const down=e=>{e.preventDefault();held[key]=true;el.classList.add("active");},up=e=>{e.preventDefault();held[key]=false;el.classList.remove("active");};el.addEventListener("pointerdown",down);["pointerup","pointercancel","pointerleave"].forEach(t=>el.addEventListener(t,up));}
 hold("throttle","throttle");hold("brake","brake");hold("hand","hand");hold("left","left");hold("right","right");
-
-
-
 let time=17,weather="clear",cameraMode="chase",started=false;
-const rainCount=650,rainPositions=new Float32Array(rainCount*3);
-for(let i=0;i<rainCount;i++){rainPositions[i*3]=(Math.random()-.5)*130;rainPositions[i*3+1]=Math.random()*35;rainPositions[i*3+2]=(Math.random()-.5)*130;}
-const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute("position",new THREE.BufferAttribute(rainPositions,3));
-const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xc7e2f0,size:.1,transparent:true,opacity:.55}));rain.visible=false;scene.add(rain);
-
-function updateWorld(){
-  const daylight=Math.max(.08,Math.sin((time-5)/15*Math.PI));
-  const dusk=Math.max(0,1-Math.abs(time-18)/3);
-  const sky=new THREE.Color().setHSL(.57,.25,.34+daylight*.28);
-  scene.background=sky;scene.fog.color.copy(sky);hemi.intensity=.35+daylight*.95;sun.intensity=.3+daylight*2;
-  sun.color.setHSL(.1+dusk*.04,.45,.72);
-  rain.visible=weather==="rain";
-}
 document.querySelector("#time").oninput=e=>{time=+e.target.value;updateWorld();};
 document.querySelector("#weather").onchange=e=>{weather=e.target.value;updateWorld();};
 document.querySelector("#camera").onchange=e=>cameraMode=e.target.value;
-document.querySelector("#reset").onclick=()=>{car.position.set(0,0,0);car.rotation.y=0;state.speed=0;state.heading=0;};
-
-document.querySelector("#setupToggle").onclick=()=>document.querySelector("#settingsPanel").classList.toggle("open");document.querySelector("#closeSettings").onclick=()=>document.querySelector("#settingsPanel").classList.remove("open");
+document.querySelector("#reset").onclick=()=>{car.position.set(0,0,75);state.heading=Math.PI/2;car.rotation.y=state.heading;state.speed=0;};
+document.querySelector("#setupToggle").onclick=()=>document.querySelector("#settingsPanel").classList.toggle("open");
+document.querySelector("#closeSettings").onclick=()=>document.querySelector("#settingsPanel").classList.remove("open");
 document.querySelector("#startBtn").onclick=()=>{started=true;document.querySelector("#start").style.display="none";};
 const speedEl=document.querySelector("#speed"),rpmEl=document.querySelector("#rpm"),gearEl=document.querySelector("#gear");
-const clock=new THREE.Clock();
-function animate(){
-  requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),.04);
-  if(started){
-    const throttle=held.throttle||keys.KeyW||keys.ArrowUp?1:0;
-    const brake=held.brake||keys.KeyS||keys.ArrowDown?1:0;
-    const steer=(held.right?1:0)-(held.left?1:0)||((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
-    state.speed=THREE.MathUtils.clamp(state.speed+throttle*(10/(1+(state.gear-1)*.13))*dt-brake*23*dt-(.7+(held.hand?8:0))*dt,0,78);
-    state.heading+=steer*state.speed*.012*dt*(held.hand?1.4:1);
-    car.position.x+=Math.sin(state.heading)*state.speed*dt;
-    car.position.z+=Math.cos(state.heading)*state.speed*dt;
-    car.rotation.y=state.heading;
-    state.rpm=900+throttle*Math.min(6500,state.speed*85+900);
-    speedEl.textContent=String(Math.round(state.speed*3.6)).padStart(3,"0");
-    rpmEl.textContent=Math.round(state.rpm).toLocaleString();gearEl.textContent=state.gear;
-    if(weather==="rain"){
-      const a=rainGeo.attributes.position.array;
-      for(let i=0;i<rainCount;i++){a[i*3+1]-=26*dt;if(a[i*3+1]<0){a[i*3+1]=34;a[i*3]=car.position.x+(Math.random()-.5)*100;a[i*3+2]=car.position.z+(Math.random()-.5)*100;}}
-      rainGeo.attributes.position.needsUpdate=true;rain.position.set(car.position.x,0,car.position.z);
-    }
-  }
-  let offset=cameraMode==="close"?new THREE.Vector3(0,3.5,-7):new THREE.Vector3(0,6,-11);
-  if(cameraMode==="cockpit")offset=new THREE.Vector3(0,1.55,1);
-  offset.applyAxisAngle(new THREE.Vector3(0,1,0),state.heading);
-  camera.position.copy(car.position.clone().add(offset));
-  camera.lookAt(car.position.x,car.position.y+(cameraMode==="cockpit"?1.1:1),car.position.z);
-  renderer.render(scene,camera);
-}
-updateWorld();animate();
-addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);});
+function updateWorld(){const day=Math.max(.08,Math.sin((time-5)/15*Math.PI)),dusk=Math.max(0,1-Math.abs(time-18)/3);hemi.intensity=.35+day;sun.intensity=.4+day*1.8;sun.diffuse=new BABYLON.Color3(1,.82-dusk*.12,.68-dusk*.2);const sky=new BABYLON.Color3(.25+day*.28,.32+day*.3,.38+day*.32);scene.clearColor=new BABYLON.Color4(sky.r,sky.g,sky.b,1);scene.fogColor=sky;scene.fogDensity=weather==="rain"?.008:.0025;}
+updateWorld();
+engine.runRenderLoop(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.04);if(started){const throttle=held.throttle||keys.KeyW||keys.ArrowUp?1:0,brake=held.brake||keys.KeyS||keys.ArrowDown?1:0,steer=(held.right?1:0)-(held.left?1:0)||((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);state.speed=BABYLON.Scalar.Clamp(state.speed+throttle*(10/(1+(state.gear-1)*.13))*dt-brake*23*dt-(.7+(held.hand?8:0))*dt,0,78);state.heading-=steer*state.speed*.012*dt*(held.hand?1.4:1);car.position.x+=Math.sin(state.heading)*state.speed*dt;car.position.z+=Math.cos(state.heading)*state.speed*dt;car.rotation.y=state.heading;wheels.forEach(w=>w.rotation.x+=state.speed*dt*1.7);state.rpm=900+throttle*Math.min(6500,state.speed*85+900);speedEl.textContent=String(Math.round(state.speed*3.6)).padStart(3,"0");rpmEl.textContent=Math.round(state.rpm).toLocaleString();gearEl.textContent=state.gear;}
+let off=cameraMode==="close"?new BABYLON.Vector3(0,3.5,-7):new BABYLON.Vector3(0,6,-11);if(cameraMode==="cockpit")off=new BABYLON.Vector3(0,1.55,1);const c=Math.cos(state.heading),s=Math.sin(state.heading);const rotated=new BABYLON.Vector3(off.x*c+off.z*s,off.y,-off.x*s+off.z*c);camera.position.copyFrom(car.position.add(rotated));camera.setTarget(car.position.add(new BABYLON.Vector3(0,cameraMode==="cockpit"?1.1:1,0)));scene.render();});
+addEventListener("resize",()=>engine.resize());
