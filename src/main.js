@@ -87,7 +87,8 @@ document.querySelector("#weather").onchange=e=>{weather=e.target.value;updateWor
 document.querySelector("#camera").onchange=e=>cameraMode=e.target.value;
 document.querySelector("#reset").onclick=()=>{car.position.set(0,0,0);car.rotation.y=0;state.speed=0;state.heading=0;};
 
-document.querySelector("#setupToggle").onclick=()=>document.querySelector("#settingsPanel").classList.toggle("open");document.querySelector("#closeSettings").onclick=()=>document.querySelector("#settingsPanel").classList.remove("open");\ndocument.querySelector("#startBtn").onclick=()=>{started=true;document.querySelector("#start").style.display="none";};
+document.querySelector("#setupToggle").onclick=()=>document.querySelector("#settingsPanel").classList.toggle("open");document.querySelector("#closeSettings").onclick=()=>document.querySelector("#settingsPanel").classList.remove("open");
+document.querySelector("#startBtn").onclick=()=>{started=true;document.querySelector("#start").style.display="none";};
 const speedEl=document.querySelector("#speed"),rpmEl=document.querySelector("#rpm"),gearEl=document.querySelector("#gear");
 const clock=new THREE.Clock();
 function animate(){
