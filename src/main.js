@@ -77,7 +77,7 @@ const held={throttle:false,brake:false,hand:false,left:false,right:false};
 const keys={};
 addEventListener("keydown",e=>{keys[e.code]=true;if(e.code==="KeyE")state.gear=Math.min(7,state.gear+1);if(e.code==="KeyQ")state.gear=Math.max(1,state.gear-1);});
 addEventListener("keyup",e=>keys[e.code]=false);
-function hold(id,key){const el=document.getElementById(id);const down=e=>{e.preventDefault();held[key]=true;el.classList.add("active");};const up=e=>{e.preventDefault();held[key]=false;el.classList.remove("active");};el.addEventListener("pointerdown",down);["pointerup","pointercancel","pointerleave"].forEach(type=>el.addEventListener(type,up));}
+function hold(id,key){const el=document.getElementById(id);if(!el){console.error("Missing control element:",id);return;}const down=e=>{e.preventDefault();held[key]=true;el.classList.add("active");};const up=e=>{e.preventDefault();held[key]=false;el.classList.remove("active");};el.addEventListener("pointerdown",down);["pointerup","pointercancel","pointerleave"].forEach(type=>el.addEventListener(type,up));}
 hold("throttle","throttle");hold("brake","brake");hold("hand","hand");hold("left","left");hold("right","right");
 
 
