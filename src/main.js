@@ -113,7 +113,7 @@ function animate(){
     const brake=held.brake||keys.KeyS||keys.ArrowDown?1:0;
     const steer=(held.right?1:0)-(held.left?1:0)||((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0);
     state.speed=THREE.MathUtils.clamp(state.speed+throttle*(10/(1+(state.gear-1)*.13))*dt-brake*23*dt-(.7+(held.hand?8:0))*dt,0,78);
-    state.heading-=steer*state.speed*.012*dt*(held.hand?1.4:1);
+    state.heading+=steer*state.speed*.012*dt*(held.hand?1.4:1);
     car.position.x+=Math.sin(state.heading)*state.speed*dt;
     car.position.z+=Math.cos(state.heading)*state.speed*dt;
     car.rotation.y=state.heading;
